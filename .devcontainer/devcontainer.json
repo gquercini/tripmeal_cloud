@@ -1,0 +1,17 @@
+
+{
+  "name": "Kubernetes Course",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {}
+  },
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "Application",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "set -e; ARCH=$(uname -m); case \"$ARCH\" in x86_64) KIND_ARCH=amd64;; aarch64|arm64) KIND_ARCH=arm64;; *) echo 'Unsupported architecture'; exit 1;; esac; curl -fsSLo /tmp/kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-${KIND_ARCH}; sudo install /tmp/kind /usr/local/bin/kind"
+}
