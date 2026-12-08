@@ -1,1 +1,25 @@
 # COMPLETE THIS FILE
+services:
+    web: # definition of the web service
+        build: # specify here the name of the folder where the Dockerfile is available.
+        image: # specify here the  name of the image produced when building the application.
+        env_file: # specify here the name of the file containing the environment variables.
+        networks:
+            - # specify here the name of the network to which the web service will be connected.
+        ports:
+            - # specify here the port mapping (external_port:container_port)
+    db: # definition of the db service.
+        build: 
+        image: 
+        env_file: 
+        networks:
+            - 
+        volumes:
+            - # define here the mount point of the volume (volume_name:/var/lib/mysql)
+
+volumes:
+    #define here the name of a volume
+
+networks:
+    # declare here the name of a network
+

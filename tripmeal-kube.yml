@@ -1,0 +1,154 @@
+apiVersion: v1
+kind: # specify the resource type: Secret
+metadata:
+    name: # choose a name for the Secret and reuse it in secretKeyRef entries
+stringData:
+    db-user: # specify the database username (see tripmeal.env), use double quotes
+    mysql-root-password: # specify the MySQL root password (see tripmeal.env), use double quotes
+---
+apiVersion: v1
+kind: # specify the resource type: ConfigMap
+metadata:
+    name: # choose a name for the ConfigMap and reuse it in configMapKeyRef entries
+data:
+    db-name: # specify the name of the database created by MySQL (see tripmeal.env)
+    db-host: # specify the Kubernetes Service name used to reach the database (see tripmeal.env)
+    db-port: # specify the port on which the database Service listens (see tripmeal.env)
+    tripmeal-key: # specify the Flask session secret (see tripmeal.env)
+    server-port: # specify the port on which the Flask application listens (see tripmeal.env)
+---
+apiVersion: apps/v1
+kind: # specify the resource type: Deployment
+metadata:
+  name: # choose a name for the web Deployment
+spec:
+  replicas: # specify the number of web Pod replicas
+  selector:
+    matchLabels:
+      app: # specify the application label used by the Deployment selector
+      service: # specify the web-service label used by the Deployment selector
+  template:
+    metadata:
+      labels:
+        app: # use the same application label as in matchLabels
+        service: # use the same web-service label as in matchLabels
+    spec:
+      containers:
+      - image: # specify the web image to run
+        name: # specify a name for the web container
+        ports:
+        - containerPort: # specify the port exposed by the web container
+          protocol: # specify the network protocol
+        env:
+        - name: # specify the DATABASE_NAME environment variable
+          valueFrom:
+            configMapKeyRef:
+              name: # specify the ConfigMap name
+              key: # specify the ConfigMap key containing the database name
+        - name: # specify the DATABASE_USER environment variable
+          valueFrom:
+            secretKeyRef:
+              name: # specify the Secret name
+              key: # specify the Secret key containing the database username
+        - name: # specify the MYSQL_ROOT_PASSWORD environment variable
+          valueFrom:
+            secretKeyRef:
+              name: # specify the Secret name
+              key: # specify the Secret key containing the root password
+        - name: # specify the DATABASE_HOST environment variable
+          valueFrom:
+            configMapKeyRef:
+              name: # specify the ConfigMap name
+              key: # specify the ConfigMap key containing the database host
+        - name: # specify the DATABASE_PORT environment variable
+          valueFrom:
+            configMapKeyRef:
+              name: # specify the ConfigMap name
+              key: # specify the ConfigMap key containing the database port
+        - name: # specify the TRIPMEAL_KEY environment variable
+          valueFrom:
+            configMapKeyRef:
+              name: # specify the ConfigMap name
+              key: # specify the ConfigMap key containing the Flask session secret
+        - name: # specify the SERVER_PORT environment variable
+          valueFrom:
+            configMapKeyRef:
+              name: # specify the ConfigMap name
+              key: # specify the ConfigMap key containing the web port
+---
+apiVersion: v1
+kind: # specify the resource type: Service
+metadata:
+  name: # choose a name for the web Service
+spec:
+  type: # choose a Service type that exposes the web application outside the cluster
+  ports:
+  - port: # specify the port exposed by the Service
+    targetPort: # specify the container port to which traffic is forwarded
+    protocol: # specify the network protocol
+  selector:
+    app: # select the web Pods using their application label
+    service: # select the web Pods using their service label
+---
+apiVersion: apps/v1
+kind: # specify the resource type: StatefulSet
+metadata:
+  name: # choose a name for the database StatefulSet
+spec:
+  selector:
+    matchLabels:
+      app: # specify the application label used by the StatefulSet selector
+      service: # specify the database-service label used by the StatefulSet selector
+  serviceName: # specify the database Service name
+  template:
+    metadata:
+      labels:
+        app: # use the same application label as in matchLabels
+        service: # use the same database-service label as in matchLabels
+    spec:
+      containers:
+      - image: # specify the database image to run
+        name: # specify a name for the database container
+        ports:
+        - containerPort: # specify the MySQL container port
+        volumeMounts:
+        - mountPath: # mount the volume at the MySQL data directory
+          name: # reference the volume claim name defined below
+        env:
+        - name: # specify the DATABASE_NAME environment variable
+          valueFrom:
+            configMapKeyRef:
+              name: # specify the ConfigMap name
+              key: # specify the ConfigMap key containing the database name
+        - name: # specify the DATABASE_USER environment variable
+          valueFrom:
+            secretKeyRef:
+              name: # specify the Secret name
+              key: # specify the Secret key containing the database username
+        - name: # specify the MYSQL_ROOT_PASSWORD environment variable
+          valueFrom:
+            secretKeyRef:
+              name: # specify the Secret name
+              key: # specify the Secret key containing the root password
+  volumeClaimTemplates:
+  - metadata:
+      name: # choose the name of the persistent volume claim
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: # specify the amount of storage requested for MySQL
+---
+apiVersion: v1
+kind: # specify the resource type: Service
+metadata:
+  name: # choose the database Service name and use it as db-host
+spec:
+  type: # choose the internal-only Service type for the database
+  ports:
+  - port: # specify the port exposed by the database Service
+    protocol: # specify the network protocol
+  selector:
+    app: # select the database Pods using their application label
+    service: # select the database Pods using their service label
